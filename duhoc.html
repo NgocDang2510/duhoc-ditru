@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Horizon — Du học & Định cư | Study Abroad & Immigration</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+<script src="https://unpkg.com/framer-motion@11.11.17/dist/framer-motion.js"></script>
+<script>window.Motion = window.FramerMotion || window.Motion;</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<script>
+  tailwind.config = {
+    theme: { extend: {
+      colors: { ink: '#0A1F44', gold: '#C8A45C', sand: '#F4F1EA', cream: '#FBFAF7' },
+      fontFamily: { serif: ['Playfair Display','serif'], sans: ['Inter','sans-serif'] },
+    } }
+  };
+</script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Inter',sans-serif; background:#FBFAF7; color:#0A1F44;}
+  ::-webkit-scrollbar{width:0;}
+  .marq{display:flex; width:max-content; gap:1rem;}
+  .marq-r{animation:scrollR 40s linear infinite;}
+  .marq-l{animation:scrollL 40s linear infinite;}
+  .marq-wrap{ -webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent); mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent); }
+  .marq-wrap:hover .marq{animation-play-state:paused;}
+  @keyframes scrollR{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+  @keyframes scrollL{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useRef, useEffect } = React;
+const { motion, useScroll } = window.Motion;
+
+/* ---------- ảnh & video nền (Pexels, miễn phí — đổi link tại đây) ---------- */
+const CLOUDS_VIDEO = "https://videos.pexels.com/video-files/853801/853801-hd_1920_1080_25fps.mp4";
+const CLOUDS_IMG = "https://images.pexels.com/videos/853801/free-video-853801.jpg?auto=compress&cs=tinysrgb&w=1400";
+
+/* ---------- reveal helper ---------- */
+const reveal = (o = {}) => ({
+  initial: { opacity: 0, y: 34, ...(o.from || {}) },
+  whileInView: { opacity: 1, y: 0, x: 0 },
+  viewport: { once: true, amount: 0.25 },
+  transition: { duration: 0.7, ease: [0.25,0.1,0.25,1], delay: o.delay || 0 },
+});
+
+/* ---------- icons ---------- */
+const I = {
+  cap: "M12 3 2 8l10 5 10-5-10-5Zm0 7L5 6.5M6 11v4c0 1.1 2.7 2.5 6 2.5s6-1.4 6-2.5v-4",
+  stamp: "M9 3h6v4a3 3 0 0 1-1 2l-1 1v3h4a2 2 0 0 1 2 2v2H5v-2a2 2 0 0 1 2-2h4v-3l-1-1a3 3 0 0 1-1-2V3Z",
+  doc: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M8 13h8M8 17h5",
+  home: "M4 11l8-6 8 6M6 10v9h12v-9M10 19v-5h4v5",
+};
+function Ico({ d, className }) {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className}><path d={d} /></svg>;
+}
+
+/* ---------- CountUp ---------- */
+function CountUp({ to, suffix = "" }) {
+  const ref = useRef(null); const [v, setV] = useState(0);
+  useEffect(() => {
+    const el = ref.current; if (!el) return; let raf, on = false;
+    const ob = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !on) { on = true;
+      const s = performance.now(), d = 1500;
+      const tk = n => { const t = Math.min((n - s)/d, 1); setV(to*(1-Math.pow(1-t,3))); if (t<1) raf = requestAnimationFrame(tk); };
+      raf = requestAnimationFrame(tk); ob.disconnect(); } }), { threshold: 0.5 });
+    ob.observe(el); return () => { if (raf) cancelAnimationFrame(raf); ob.disconnect(); };
+  }, [to]);
+  return <span ref={ref}>{Math.round(v).toLocaleString("en-US")}{suffix}</span>;
+}
+
+function App() {
+  const [lang, setLang] = useState("vi");     // ĐỔI NGÔN NGỮ MẶC ĐỊNH tại đây
+  const [open, setOpen] = useState(false);
+  const [sent, setSent] = useState(false);
+  const { scrollYProgress } = useScroll();
+  const T = (vi, en) => (lang === "vi" ? vi : en);
+
+  /* ====== NỘI DUNG (sửa trực tiếp tại đây) ====== */
+  const nav = [
+    ["#services", T("Dịch vụ","Services")],
+    ["#destinations", T("Điểm đến","Destinations")],
+    ["#process", T("Quy trình","Process")],
+    ["#about", T("Về chúng tôi","About")],
+    ["#contact", T("Liên hệ","Contact")],
+  ];
+  const services = [
+    { d: I.cap, t: T("Tư vấn du học","Study Abroad"), b: T("Chọn trường, ngành và học bổng phù hợp mục tiêu, ngân sách của bạn.","School, program and scholarship guidance tailored to your goals and budget.") },
+    { d: I.stamp, t: T("Visa & Di trú","Visa & Immigration"), b: T("Hồ sơ visa du học, tay nghề, định cư — chuẩn bị chỉn chu, tỉ lệ đậu cao.","Study, skilled and PR visa files prepared meticulously for high approval rates.") },
+    { d: I.doc, t: T("Hồ sơ & Học bổng","Applications"), b: T("Chuẩn hoá hồ sơ, luận văn và luyện phỏng vấn để bạn nổi bật.","Polished applications, essays and interview prep that make you stand out.") },
+    { d: I.home, t: T("Định cư & Hậu du học","Settlement"), b: T("Đồng hành sau khi sang: nhà ở, việc làm, gia hạn và thường trú.","Post-arrival help: housing, jobs, extensions and permanent residency.") },
+  ];
+  const dests = [
+    ["au", T("Úc","Australia")], ["ca", "Canada"], ["us", T("Mỹ","United States")], ["gb", T("Anh","United Kingdom")],
+    ["de", T("Đức","Germany")], ["nz", "New Zealand"], ["sg", "Singapore"], ["nl", T("Hà Lan","Netherlands")],
+    ["jp", T("Nhật Bản","Japan")], ["kr", T("Hàn Quốc","South Korea")], ["fr", T("Pháp","France")], ["ie", "Ireland"],
+    ["ch", T("Thụy Sĩ","Switzerland")], ["se", T("Thụy Điển","Sweden")], ["fi", T("Phần Lan","Finland")], ["dk", T("Đan Mạch","Denmark")],
+    ["it", T("Ý","Italy")], ["es", T("Tây Ban Nha","Spain")],
+  ];
+  const Pill = (arr) => arr.map(([f,n],i)=>(
+    <div key={i} className="shrink-0 rounded-2xl bg-white border border-ink/8 px-6 py-4 flex items-center gap-3 shadow-sm">
+      <img src={"https://flagcdn.com/w80/"+f+".png"} alt={n} className="w-9 h-6 object-cover rounded shadow-sm" />
+      <span className="font-medium whitespace-nowrap">{n}</span>
+    </div>
+  ));
+  const steps = [
+    [T("Tư vấn miễn phí","Free consultation"), T("Lắng nghe mục tiêu và đánh giá hồ sơ của bạn.","We listen to your goals and assess your profile.")],
+    [T("Lộ trình riêng","Personal roadmap"), T("Xây kế hoạch trường – ngành – visa – ngân sách.","A plan across school, program, visa and budget.")],
+    [T("Nộp hồ sơ","Apply"), T("Chuẩn bị và nộp hồ sơ, theo dõi từng bước.","We prepare, submit and track every step.")],
+    [T("Lên đường","Depart"), T("Hỗ trợ visa, vé, nhà ở và hoà nhập.","Visa, tickets, housing and a smooth arrival.")],
+  ];
+  const stats = [
+    [12, "+", T("Năm kinh nghiệm","Years of expertise")],
+    [3000, "+", T("Học viên thành công","Students placed")],
+    [98, "%", T("Tỉ lệ đậu visa","Visa success rate")],
+    [22, "", T("Quốc gia đối tác","Partner countries")],
+  ];
+  const quotes = [
+    [T("“Đội ngũ tận tâm, hồ sơ visa của mình đậu ngay lần đầu. Rất chuyên nghiệp.”","“So dedicated — my visa was approved first try. Truly professional.”"), "Ngọc Anh", T("Du học Úc","Australia")],
+    [T("“Tư vấn rõ ràng, minh bạch chi phí. Mình an tâm suốt cả hành trình.”","“Clear advice and transparent fees. I felt at ease the whole way.”"), "Minh Quân", T("Định cư Canada","Canada PR")],
+    [T("“Từ chọn ngành đến khi ổn định bên kia đều được hỗ trợ. Cảm ơn Horizon!”","“Supported from choosing a major to settling in. Thank you, Horizon!”"), "Thu Hà", T("Du học Anh","UK")],
+  ];
+
+  const Btn = ({ children, primary, className = "", ...p }) => (
+    <motion.a whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} {...p}
+      className={"inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium cursor-pointer transition-colors " +
+        (primary ? "bg-ink text-white hover:bg-[#0d2a5c]" : "border border-ink/20 text-ink hover:bg-ink hover:text-white") + " " + className}>
+      {children}
+    </motion.a>
+  );
+
+  return (
+    <div className="bg-cream">
+      <motion.div style={{ scaleX: scrollYProgress, transformOrigin: "0%" }} className="fixed top-0 inset-x-0 h-0.5 bg-gold z-[100]" />
+
+      {/* NAV */}
+      <nav className="fixed top-0 inset-x-0 z-50 bg-cream/80 backdrop-blur border-b border-ink/5">
+        <div className="max-w-7xl mx-auto px-6 md:px-10 h-[70px] flex items-center justify-between">
+          <a href="#top" className="flex items-center gap-2">
+            <span className="w-9 h-9 rounded-full bg-ink text-gold grid place-items-center font-serif text-lg">H</span>
+            <span className="font-serif text-xl">Horizon</span>
+          </a>
+          <div className="hidden md:flex items-center gap-8 text-sm">
+            {nav.map(([h, l]) => (
+              <a key={h} href={h} className="relative group text-ink/80 hover:text-ink transition-colors">
+                {l}<span className="absolute left-0 -bottom-1 h-0.5 w-0 bg-gold group-hover:w-full transition-all duration-300" />
+              </a>
+            ))}
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="flex rounded-full border border-ink/15 p-0.5 text-xs font-medium">
+              {["vi","en"].map(l => (
+                <button key={l} onClick={() => setLang(l)}
+                  className={"px-2.5 py-1 rounded-full transition-colors " + (lang === l ? "bg-ink text-white" : "text-ink/60")}>
+                  {l.toUpperCase()}
+                </button>
+              ))}
+            </div>
+            <a href="#contact" className="hidden sm:inline-flex rounded-full bg-gold text-ink px-4 py-2 text-sm font-medium hover:brightness-95 transition">
+              {T("Tư vấn miễn phí","Free consult")}
+            </a>
+            <button className="md:hidden" onClick={() => setOpen(!open)}>
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                {open ? <g><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></g>
+                      : <g><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></g>}
+              </svg>
+            </button>
+          </div>
+        </div>
+        {open && (
+          <div className="md:hidden px-6 pb-4 flex flex-col gap-1">
+            {nav.map(([h, l]) => <a key={h} href={h} onClick={() => setOpen(false)} className="py-2 text-ink/80">{l}</a>)}
+          </div>
+        )}
+      </nav>
+
+      {/* HERO */}
+      <header id="top" className="relative overflow-hidden pt-[70px]">
+        <video className="absolute inset-0 w-full h-full object-cover" src={CLOUDS_VIDEO} poster={CLOUDS_IMG} autoPlay muted loop playsInline />
+        <div className="absolute inset-0" style={{ background: "linear-gradient(90deg, rgba(251,250,247,0.97) 0%, rgba(251,250,247,0.86) 42%, rgba(251,250,247,0.42) 100%), linear-gradient(180deg, rgba(251,250,247,0) 60%, rgba(251,250,247,0.9) 100%)" }} />
+        <div className="absolute -top-24 -right-24 w-[520px] h-[520px] rounded-full bg-gold/15 blur-3xl" />
+        <div className="absolute top-40 -left-32 w-[420px] h-[420px] rounded-full bg-ink/10 blur-3xl" />
+        <div className="max-w-7xl mx-auto px-6 md:px-10 py-20 md:py-28 grid lg:grid-cols-2 gap-14 items-center relative z-10">
+          <div>
+            <motion.p {...reveal()} className="text-xs font-semibold tracking-[0.2em] text-gold mb-5">
+              {T("DU HỌC & ĐỊNH CƯ","STUDY ABROAD & IMMIGRATION")}
+            </motion.p>
+            <motion.h1 {...reveal({ delay: 0.08 })} className="font-serif text-5xl md:text-6xl lg:text-7xl leading-[1.02] tracking-tight">
+              {T("Tương lai toàn cầu,","Your global future,")}<br />
+              <span className="text-gold">{T("đồng hành cùng chuyên gia.","expertly guided.")}</span>
+            </motion.h1>
+            <motion.p {...reveal({ delay: 0.16 })} className="mt-6 text-lg text-ink/70 max-w-xl leading-relaxed">
+              {T("Chúng tôi đồng hành từ chọn trường, xin visa đến khi bạn ổn định nơi trời Tây — minh bạch, tận tâm và chuẩn cao cấp.",
+                 "From choosing a school to landing your visa and settling abroad — transparent, dedicated and truly premium guidance.")}
+            </motion.p>
+            <motion.div {...reveal({ delay: 0.24 })} className="mt-8 flex flex-wrap gap-4">
+              <Btn primary href="#contact">{T("Đặt lịch tư vấn miễn phí","Book a free consultation")} →</Btn>
+              <Btn href="#services">{T("Dịch vụ của chúng tôi","Our services")}</Btn>
+            </motion.div>
+            <motion.div {...reveal({ delay: 0.32 })} className="mt-10 flex items-center gap-6 text-sm text-ink/60">
+              <div className="flex -space-x-2">
+                {["au","ca","gb","us"].map((f,i)=><span key={i} className="w-8 h-8 rounded-full bg-white border border-ink/10 overflow-hidden grid place-items-center"><img src={"https://flagcdn.com/w40/"+f+".png"} alt="" className="w-full h-full object-cover" /></span>)}
+              </div>
+              <span>{T("Đối tác 22+ quốc gia · 98% đậu visa","22+ partner countries · 98% visa success")}</span>
+            </motion.div>
+          </div>
+
+          {/* decorative card */}
+          <motion.div {...reveal({ from: { x: 40, y: 0 }, delay: 0.2 })} className="relative">
+            <div className="rounded-3xl bg-ink text-white p-8 md:p-10 shadow-2xl">
+              <div className="text-gold font-serif text-2xl">Horizon</div>
+              <div className="mt-1 text-white/60 text-sm">{T("Hồ sơ du học của bạn","Your study profile")}</div>
+              <div className="mt-6 space-y-4">
+                {[[T("Quốc gia","Country"),"Australia","au"],[T("Bậc học","Level"),T("Thạc sĩ","Master's")],[T("Học bổng","Scholarship"),"AUD 20,000"],[T("Trạng thái visa","Visa status"),T("Đã duyệt ✅","Approved ✅")]].map(([k,v,flag])=>(
+                  <div key={k} className="flex items-center justify-between border-b border-white/10 pb-3">
+                    <span className="text-white/50 text-sm">{k}</span>
+                    <span className="font-medium flex items-center gap-2">{flag && <img src={"https://flagcdn.com/w40/"+flag+".png"} alt="" className="w-6 h-4 object-cover rounded-sm" />}{v}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-6 rounded-2xl bg-white/5 p-4 text-sm text-white/70">
+                {T("“Đội ngũ Horizon lo trọn gói, mình chỉ việc bay.”","“Horizon handled everything — I just had to fly.”")}
+              </div>
+            </div>
+            <div className="absolute -bottom-5 -left-5 rounded-2xl bg-gold text-ink px-5 py-4 shadow-xl">
+              <div className="text-2xl font-serif font-semibold">98%</div>
+              <div className="text-xs">{T("đậu visa","visa success")}</div>
+            </div>
+          </motion.div>
+        </div>
+      </header>
+
+      {/* STATS */}
+      <section className="bg-white border-y border-ink/5">
+        <div className="max-w-7xl mx-auto px-6 md:px-10 py-14 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+          {stats.map((s,i)=>(
+            <motion.div key={i} {...reveal({ delay: i*0.1 })}>
+              <div className="font-serif text-4xl md:text-5xl text-ink"><CountUp to={s[0]} suffix={s[1]} /></div>
+              <div className="text-sm text-ink/60 mt-2">{s[2]}</div>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* SERVICES */}
+      <section id="services" className="max-w-7xl mx-auto px-6 md:px-10 py-24 md:py-28">
+        <motion.div {...reveal()} className="max-w-2xl">
+          <p className="text-xs font-semibold tracking-[0.2em] text-gold mb-3">{T("DỊCH VỤ","SERVICES")}</p>
+          <h2 className="font-serif text-4xl md:text-5xl leading-tight">{T("Giải pháp trọn gói, một điểm đến.","Everything you need, in one place.")}</h2>
+        </motion.div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-14">
+          {services.map((s,i)=>(
+            <motion.div key={i} {...reveal({ delay: i*0.08 })} whileHover={{ y: -8 }}
+              className="rounded-2xl bg-white border border-ink/8 p-7 transition-shadow hover:shadow-xl">
+              <div className="w-12 h-12 rounded-xl bg-sand text-ink grid place-items-center"><Ico d={s.d} className="w-6 h-6" /></div>
+              <h3 className="font-serif text-2xl mt-5">{s.t}</h3>
+              <p className="text-ink/65 text-sm mt-3 leading-relaxed">{s.b}</p>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* DESTINATIONS */}
+      <section id="destinations" className="bg-sand overflow-hidden py-24 md:py-28">
+        <div className="max-w-7xl mx-auto px-6 md:px-10">
+          <motion.div {...reveal()} className="max-w-2xl">
+            <p className="text-xs font-semibold tracking-[0.2em] text-gold mb-3">{T("ĐIỂM ĐẾN","DESTINATIONS")}</p>
+            <h2 className="font-serif text-4xl md:text-5xl leading-tight">{T("Chọn nơi viết tiếp câu chuyện của bạn.","Choose where your story continues.")}</h2>
+            <p className="text-ink/60 mt-4">{T("Hơn 20 quốc gia đối tác trên khắp thế giới.","20+ partner countries across the globe.")}</p>
+          </motion.div>
+          <div className="marq-wrap mt-14 space-y-4">
+            <div className="overflow-hidden"><div className="marq marq-l">{Pill([...dests.slice(0,9), ...dests.slice(0,9)])}</div></div>
+            <div className="overflow-hidden"><div className="marq marq-l">{Pill([...dests.slice(9), ...dests.slice(9)])}</div></div>
+          </div>
+        </div>
+      </section>
+
+      {/* PROCESS */}
+      <section id="process" className="max-w-7xl mx-auto px-6 md:px-10 py-24 md:py-28">
+        <motion.div {...reveal()} className="max-w-2xl">
+          <p className="text-xs font-semibold tracking-[0.2em] text-gold mb-3">{T("QUY TRÌNH","PROCESS")}</p>
+          <h2 className="font-serif text-4xl md:text-5xl leading-tight">{T("Bốn bước rõ ràng đến giấc mơ.","Four clear steps to your dream.")}</h2>
+        </motion.div>
+        <div className="relative mt-16">
+          <div className="hidden md:block absolute top-7 left-[12.5%] right-[12.5%] h-px bg-gradient-to-r from-gold/10 via-gold/60 to-gold/10" />
+          <div className="grid md:grid-cols-4 gap-8">
+            {steps.map(([t,b],i)=>{
+              const icons=[I.cap,I.doc,I.stamp,I.home];
+              return (
+                <motion.div key={i} {...reveal({ delay: i*0.12 })} className="relative flex flex-col items-center text-center">
+                  <div className="w-14 h-14 rounded-full grid place-items-center relative z-10 shadow-lg" style={{ background:"linear-gradient(135deg,#D9B978,#A9843F)" }}>
+                    <span className="font-serif text-xl text-ink">0{i+1}</span>
+                  </div>
+                  <div className="mt-6 w-full rounded-2xl bg-white border border-ink/8 p-6 transition-all duration-300 hover:shadow-xl hover:-translate-y-1.5">
+                    <div className="w-11 h-11 rounded-xl bg-sand text-ink grid place-items-center mb-4 mx-auto"><Ico d={icons[i]} className="w-5 h-5" /></div>
+                    <h3 className="font-serif text-2xl">{t}</h3>
+                    <p className="text-ink/65 text-sm mt-2 leading-relaxed">{b}</p>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ABOUT / WHY */}
+      <section id="about" className="relative bg-ink text-white overflow-hidden">
+        <img src={CLOUDS_IMG} alt="" className="absolute inset-0 w-full h-full object-cover opacity-25" />
+        <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(10,31,68,0.86), rgba(10,31,68,0.96))" }} />
+        <div className="max-w-7xl mx-auto px-6 md:px-10 py-24 md:py-28 grid lg:grid-cols-2 gap-14 items-center relative z-10">
+          <motion.div {...reveal()}>
+            <p className="text-xs font-semibold tracking-[0.2em] text-gold mb-3">{T("VỀ CHÚNG TÔI","ABOUT US")}</p>
+            <h2 className="font-serif text-4xl md:text-5xl leading-tight">{T("Tận tâm như người nhà, chuẩn mực như chuyên gia.","Caring like family, precise like experts.")}</h2>
+            <p className="text-white/70 mt-6 leading-relaxed max-w-xl">
+              {T("Hơn một thập kỷ đồng hành cùng hàng nghìn học viên và gia đình, Horizon cam kết minh bạch chi phí, tư vấn đúng năng lực và theo bạn đến khi ổn định.",
+                 "Over a decade guiding thousands of students and families, Horizon commits to transparent fees, honest advice and standing by you until you settle in.")}
+            </p>
+            <div className="mt-8"><Btn primary href="#contact" className="!bg-gold !text-ink hover:!brightness-95">{T("Nhận tư vấn ngay","Get started")} →</Btn></div>
+          </motion.div>
+          <div className="grid sm:grid-cols-2 gap-4">
+            {[
+              [T("Minh bạch 100%","100% transparent"), T("Rõ ràng chi phí, lộ trình, cam kết bằng văn bản.","Clear fees, roadmap and written commitments.")],
+              [T("Cố vấn tận tâm","Dedicated advisors"), T("1 chuyên viên đồng hành xuyên suốt hồ sơ của bạn.","One advisor with you through the whole journey.")],
+              [T("Tỉ lệ đậu cao","High success"), T("98% hồ sơ visa được duyệt trong 3 năm qua.","98% of visa files approved in the last 3 years.")],
+              [T("Hỗ trợ sau khi sang","After you land"), T("Nhà ở, việc làm, gia hạn và thường trú.","Housing, jobs, extensions and PR support.")],
+            ].map(([t,b],i)=>(
+              <motion.div key={i} {...reveal({ delay: i*0.08 })} className="rounded-2xl bg-white/5 border border-white/10 p-6">
+                <div className="text-gold font-serif text-xl">{t}</div>
+                <p className="text-white/65 text-sm mt-2 leading-relaxed">{b}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* TESTIMONIALS */}
+      <section className="max-w-7xl mx-auto px-6 md:px-10 py-24 md:py-28">
+        <motion.h2 {...reveal()} className="font-serif text-4xl md:text-5xl text-center mb-14">{T("Khách hàng nói gì","Kind words")}</motion.h2>
+        <div className="grid md:grid-cols-3 gap-6">
+          {quotes.map(([q,n,r],i)=>(
+            <motion.div key={i} {...reveal({ delay: i*0.1 })} className="rounded-2xl bg-white border border-ink/8 p-7 flex flex-col justify-between">
+              <p className="text-lg leading-relaxed">{q}</p>
+              <div className="mt-6"><div className="font-medium">{n}</div><div className="text-sm text-ink/55">{r}</div></div>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* CONTACT */}
+      <section id="contact" className="bg-sand">
+        <div className="max-w-6xl mx-auto px-6 md:px-10 py-24 md:py-28 grid lg:grid-cols-2 gap-14">
+          <motion.div {...reveal()}>
+            <p className="text-xs font-semibold tracking-[0.2em] text-gold mb-3">{T("LIÊN HỆ","CONTACT")}</p>
+            <h2 className="font-serif text-4xl md:text-5xl leading-tight">{T("Bắt đầu hành trình hôm nay.","Start your journey today.")}</h2>
+            <p className="text-ink/70 mt-5 max-w-md">{T("Để lại thông tin, chuyên viên sẽ liên hệ tư vấn miễn phí trong 24 giờ.","Leave your details and an advisor will reach out within 24 hours — free of charge.")}</p>
+            <div className="mt-8 space-y-3 text-ink/75 text-sm">
+              <div>📞 0900 000 000</div>
+              <div>✉️ hello@horizon.vn</div>
+              <div>📍 {T("123 Đường ABC, TP.HCM","123 ABC Street, HCMC")}</div>
+            </div>
+          </motion.div>
+
+          <motion.form {...reveal({ delay: 0.1 })} onSubmit={(e)=>{ e.preventDefault(); setSent(true); }}
+            className="rounded-3xl bg-white border border-ink/8 p-8 shadow-lg">
+            {sent ? (
+              <div className="h-full min-h-[320px] grid place-items-center text-center">
+                <div>
+                  <div className="text-5xl">🎉</div>
+                  <div className="font-serif text-2xl mt-4">{T("Đã gửi thành công!","Message sent!")}</div>
+                  <p className="text-ink/60 mt-2 text-sm">{T("Chuyên viên sẽ liên hệ bạn sớm nhất.","An advisor will contact you shortly.")}</p>
+                </div>
+              </div>
+            ) : (<>
+              <div className="grid gap-4">
+                {[[T("Họ và tên","Full name"),"text"],[T("Email","Email"),"email"],[T("Số điện thoại","Phone"),"tel"]].map(([ph,ty])=>(
+                  <input key={ph} type={ty} required placeholder={ph}
+                    className="w-full rounded-xl border border-ink/15 bg-cream px-4 py-3 text-sm outline-none focus:border-gold transition" />
+                ))}
+                <textarea rows="4" placeholder={T("Bạn quan tâm nước nào / ngành gì?","Which country or program are you interested in?")}
+                  className="w-full rounded-xl border border-ink/15 bg-cream px-4 py-3 text-sm outline-none focus:border-gold transition" />
+              </div>
+              <button type="submit" className="mt-5 w-full rounded-full bg-ink text-white py-3.5 font-medium hover:bg-[#0d2a5c] transition-colors">
+                {T("Gửi yêu cầu tư vấn","Request consultation")}
+              </button>
+            </>)}
+          </motion.form>
+        </div>
+      </section>
+
+      {/* FOOTER */}
+      <footer className="bg-ink text-white/70">
+        <div className="max-w-7xl mx-auto px-6 md:px-10 py-12 flex flex-col md:flex-row items-center justify-between gap-6 text-sm">
+          <div className="flex items-center gap-2 text-white">
+            <span className="w-8 h-8 rounded-full bg-gold text-ink grid place-items-center font-serif">H</span>
+            <span className="font-serif text-lg">Horizon</span>
+          </div>
+          <div className="flex gap-6">
+            {nav.map(([h,l])=><a key={h} href={h} className="hover:text-white transition-colors">{l}</a>)}
+          </div>
+          <div>© 2026 Horizon · {T("Thực hiện bởi","Built by")} DUDI software</div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
